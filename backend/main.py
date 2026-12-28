@@ -1,371 +1,168 @@
-"""MirageAI backend.
+"""MirageAI : generateur d'affiches publicitaires pour PME locales.
 
-This service creates a PNG from a text prompt. If the diffusion model is not
-available yet, it falls back to a styled placeholder image so the app still works.
+Le modele d'image fournit uniquement le fond ; le texte, le logo, la photo du
+client et les coordonnees sont composes ensuite (voir compose.py).
 """
 
 import gc
 import io
-import math
-import os
-import wave
-from pathlib import Path
+import secrets
+from typing import Annotated
 
-import httpx
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
-from PIL import Image, ImageDraw
+from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from PIL import Image, ImageOps
 
-try:
-    import torch
-    from diffusers import StableDiffusionPipeline
-except Exception:  # Optional dependencies may not be installed in a lightweight env.
-    torch = None
-    StableDiffusionPipeline = None
+from . import config
+from .briefs import FORMATS, SECTORS, STYLES, build_prompt
+from .compose import PosterSpec, compose_poster
+from .imaging import GenerationError, generate_background, local_model_available
+
+config.load_local_env_file()
+
+MAX_UPLOAD_BYTES = 12 * 1024 * 1024   # les photos de telephone depassent souvent 5 Mo
+MAX_UPLOAD_PIXELS = 80_000_000
+MAX_SIDE = 2600                       # cote maximal conserve apres lecture
 
 app = FastAPI(
     title="MirageAI",
-    version="0.1.0",
-    description="Generate marketing-ready images from text prompts.",
+    version="0.2.0",
+    description="Affiches publicitaires pour PME locales : fond IA + composition professionnelle.",
 )
-
-if torch is not None:
-    torch.set_grad_enabled(False)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=config.cors_origins(),
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
+    expose_headers=["X-Image-Source"],
 )
 
-_pipe = None
+
+def require_api_key(x_api_key: Annotated[str | None, Header()] = None) -> None:
+    """Protege l'API si MIRAGE_API_KEY est defini (sinon ouverte : usage local)."""
+    expected = config.api_key()
+    if expected is not None and not secrets.compare_digest(x_api_key or "", expected):
+        raise HTTPException(status_code=401, detail="Cle d'API absente ou invalide.")
 
 
-def load_local_env_file():
-    """Load environment variables from a .env file in the project root when present."""
-    env_file = Path(__file__).resolve().parents[1] / ".env"
-    if not env_file.exists():
-        return
-
-    for line in env_file.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"'))
-
-
-load_local_env_file()
-
-
-def get_cloud_model_config():
-    """Return the configured cloud model settings if the app is set up for external inference."""
-    token = os.getenv("HF_TOKEN")
-    model = os.getenv("HF_MODEL")
-    if token and model:
-        return {
-            "token": token,
-            "model": model,
-            "url": f"https://api-inference.huggingface.co/models/{model}",
-        }
-    return None
-
-
-def call_cloud_generation(prompt: str, quality: str, is_avatar: bool = False) -> Image.Image | None:
-    """Generate an image using a hosted Hugging Face inference endpoint when configured."""
-    config = get_cloud_model_config()
-    if config is None:
+def read_upload_image(upload: UploadFile | None, label: str) -> Image.Image | None:
+    """Lit et valide une image envoyee par le client (taille, format, dimensions)."""
+    if upload is None or not upload.filename:
         return None
-
-    payload = {"inputs": prompt}
-    if quality == "quality":
-        payload["parameters"] = {"guidance_scale": 7.5, "num_inference_steps": 25}
-    else:
-        payload["parameters"] = {"guidance_scale": 6.0, "num_inference_steps": 12}
-
-    if is_avatar:
-        payload["parameters"]["negative_prompt"] = "blurry, low quality, duplicate face, deformed hands, text, watermark"
-
-    response = httpx.post(
-        config["url"],
-        headers={"Authorization": f"Bearer {config['token']}"},
-        json=payload,
-        timeout=90,
-    )
-    if response.status_code != 200:
-        raise RuntimeError(f"Cloud model request failed: {response.status_code}")
-
-    image_bytes = response.content
-    if not image_bytes:
-        raise RuntimeError("Cloud model returned an empty response.")
-
-    image = Image.open(io.BytesIO(image_bytes))
-    return image.convert("RGB")
-
-
-def get_pipe():
-    """Create the SD pipeline once and reuse it for later requests."""
-    global _pipe
-    if _pipe is None and StableDiffusionPipeline is not None and torch is not None:
-        _pipe = StableDiffusionPipeline.from_pretrained(
-            "stabilityai/sd-turbo",
-            torch_dtype=torch.float32,
-        )
-        _pipe.enable_attention_slicing()
-        _pipe.to("cpu")
-    return _pipe
-
-
-def generate_fallback_image(prompt: str, width: int = 768, height: int = 512) -> Image.Image:
-    """Build a placeholder image when the real model is unavailable."""
-    image = Image.new("RGB", (width, height), color=(24, 28, 36))
-    draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, width - 1, height - 1), outline=(84, 120, 180), width=4)
-    draw.text((24, 24), "MirageAI", fill=(255, 255, 255))
-    draw.text((24, 70), "Fallback preview", fill=(120, 220, 255))
-    draw.text((24, 120), prompt[:160], fill=(230, 230, 230))
+    data = upload.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail=f"{label} : fichier trop volumineux (12 Mo maximum).")
+    try:
+        image = Image.open(io.BytesIO(data))
+        if image.width * image.height > MAX_UPLOAD_PIXELS:
+            raise ValueError("dimensions excessives")
+        if image.format == "JPEG":
+            image.draft("RGB", (MAX_SIDE, MAX_SIDE))  # decodage reduit : rapide et peu gourmand en memoire
+        image.load()
+        image = ImageOps.exif_transpose(image)  # photos de telephone : applique la rotation EXIF
+        image.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+    except Exception:
+        raise HTTPException(status_code=400, detail=f"{label} : image invalide ou non supportee.") from None
     return image
-
-
-def generate_avatar_fallback_image(prompt: str, width: int = 768, height: int = 1024) -> Image.Image:
-    """Build a portrait/avatar placeholder optimized for a bust shot."""
-    image = Image.new("RGB", (width, height), color=(14, 20, 32))
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((0, 0, width - 1, height - 1), radius=28, outline=(146, 165, 255), width=6)
-    draw.rectangle((0, int(height * 0.62), width, height), fill=(21, 36, 56))
-
-    center_x = width // 2
-    center_y = int(height * 0.34)
-    draw.ellipse((center_x - 150, center_y - 120, center_x + 150, center_y + 120), fill=(249, 214, 182))
-    draw.ellipse((center_x - 175, center_y - 160, center_x + 175, center_y + 20), fill=(49, 51, 67))
-    draw.rectangle((center_x - 170, center_y + 120, center_x + 170, height - 120), fill=(78, 93, 120))
-    draw.rounded_rectangle((center_x - 220, height - 220, center_x + 220, height - 50), radius=36, fill=(104, 130, 232))
-
-    draw.text((40, 40), "MirageAI Avatar", fill=(255, 255, 255), font=None)
-    draw.text((40, 90), "Portrait preview", fill=(160, 214, 255), font=None)
-    draw.text((40, height - 120), prompt[:120], fill=(235, 240, 255), font=None)
-    return image
-
-
-def build_generated_image(prompt: str, quality: str, is_avatar: bool = False) -> Image.Image:
-    """Generate either a concept image or a portrait/avatar using the app pipeline."""
-    cloud_image = None
-    if get_cloud_model_config() is not None:
-        cloud_image = call_cloud_generation(prompt, quality=quality, is_avatar=is_avatar)
-
-    if cloud_image is not None:
-        return cloud_image
-
-    pipe = get_pipe()
-
-    if quality == "quality":
-        steps = 8
-        height = 1024 if is_avatar else 640
-        width = 768 if is_avatar else 640
-    else:
-        steps = 4
-        height = 768 if is_avatar else 512
-        width = 576 if is_avatar else 512
-
-    if pipe is None:
-        if is_avatar:
-            return generate_avatar_fallback_image(prompt, width=width, height=height)
-        return generate_fallback_image(prompt, width=width, height=height)
-
-    image = pipe(
-        prompt,
-        num_inference_steps=steps,
-        guidance_scale=0.0,
-        height=height,
-        width=width,
-    ).images[0]
-    return image
-
-
-def generate_speech_wav(text: str, sample_rate: int = 22050, duration_per_char: float = 0.09) -> bytes:
-    """Generate a lightweight synthetic WAV file from text for local demo use."""
-    cleaned = text.strip()[:200]
-    if not cleaned:
-        raise ValueError("Text cannot be empty.")
-
-    sample_count = int(sample_rate * max(0.7, len(cleaned) * duration_per_char))
-    frames = bytearray()
-    for idx, char in enumerate(cleaned):
-        base_freq = 180 + (ord(char.lower()) % 26) * 12
-        mod = 1.0 + (idx % 5) * 0.18
-        phase = idx * 0.35
-        for sample_index in range(int(sample_rate * duration_per_char)):
-            t = sample_index / sample_rate
-            value = math.sin(2 * math.pi * base_freq * mod * (t + phase)) * 0.35
-            if char.isspace():
-                value *= 0.2
-            if char in ",.!?;:":
-                value *= 0.8
-            pcm = int(max(-1.0, min(1.0, value)) * 32767)
-            frames.extend(int(pcm).to_bytes(2, byteorder="little", signed=True))
-
-    wav_buffer = io.BytesIO()
-    with wave.open(wav_buffer, "wb") as wav_file:
-        wav_file.setnchannels(1)
-        wav_file.setsampwidth(2)
-        wav_file.setframerate(sample_rate)
-        wav_file.writeframes(bytes(frames[:sample_count * 2]))
-    return wav_buffer.getvalue()
-
-
-def generate_avatar_gif(prompt: str, size: tuple[int, int] = (256, 256), frames: int = 6) -> bytes:
-    """Generate a lightweight animated GIF by varying a portrait-like fallback over several frames."""
-    palette = [
-        (18, 24, 36),
-        (28, 38, 52),
-        (66, 88, 108),
-        (104, 138, 170),
-        (147, 176, 195),
-        (120, 144, 178),
-    ]
-
-    frame_images = []
-    for frame_index in range(frames):
-        image = Image.new("RGB", size, palette[frame_index % len(palette)])
-        draw = ImageDraw.Draw(image)
-        cx = size[0] // 2
-        cy = size[1] // 2
-        head_y = 10 + frame_index % 3
-        draw.ellipse((cx - 52, cy - 64 + head_y, cx + 52, cy + 20 + head_y), fill=(246, 210, 180))
-        draw.ellipse((cx - 68, cy - 80 + head_y, cx + 68, cy + 10 + head_y), fill=(40, 52, 68))
-        draw.rectangle((cx - 80, cy + 20 + head_y, cx + 80, cy + 92 + head_y), fill=(77, 96, 122))
-        draw.text((12, 12), "MirageAI", fill=(255, 255, 255))
-        draw.text((12, 34), prompt[:20], fill=(200, 220, 255))
-        frame_images.append(image)
-
-    gif_buffer = io.BytesIO()
-    frame_images[0].save(
-        gif_buffer,
-        format="GIF",
-        save_all=True,
-        append_images=frame_images[1:],
-        duration=120,
-        loop=0,
-        optimize=False,
-    )
-    return gif_buffer.getvalue()
 
 
 @app.get("/health")
 def health_check():
-    """Basic health endpoint for checking system readiness."""
     return {
         "status": "ok",
-        "local_model_available": StableDiffusionPipeline is not None and torch is not None,
-        "cloud_model_configured": get_cloud_model_config() is not None,
+        "local_model_available": local_model_available(),
+        "cloud_model_configured": config.hf_config() is not None,
+        "hf_env": config.hf_status(),
+        "fallback_enabled": config.allow_fallback(),
     }
 
 
-@app.post("/generate")
-def generate_image(
-    prompt: str = Query(..., min_length=1, max_length=500),
-    quality: str = Query(default="fast", pattern=r"^(fast|quality)$"),
-):
-    """Generate a PNG response from the prompt."""
-    clean_prompt = prompt.strip()
-    if not clean_prompt:
-        raise HTTPException(status_code=400, detail="Prompt cannot be empty.")
+@app.get("/options")
+def options():
+    """Catalogue utilise par le frontend pour construire le formulaire."""
+    return {
+        "sectors": {key: v["label"] for key, v in SECTORS.items()},
+        "styles": {key: v["label"] for key, v in STYLES.items()},
+        "formats": {key: {"width": w, "height": h, "label": label} for key, (w, h, label) in FORMATS.items()},
+    }
 
-    try:
-        image = build_generated_image(clean_prompt, quality=quality, is_avatar=False)
-    except Exception:
-        image = generate_fallback_image(clean_prompt)
+
+@app.post("/poster", dependencies=[Depends(require_api_key)])
+def create_poster(
+    business_name: Annotated[str, Form(min_length=1, max_length=60)],
+    headline: Annotated[str, Form(min_length=1, max_length=80)],
+    sector: Annotated[str, Form()] = "generique",
+    style: Annotated[str, Form()] = "promo",
+    format: Annotated[str, Form()] = "carre",
+    subline: Annotated[str, Form(max_length=140)] = "",
+    offer: Annotated[str, Form(max_length=40)] = "",
+    contact: Annotated[str, Form(max_length=100)] = "",
+    details: Annotated[str, Form(max_length=200)] = "",
+    quality: Annotated[str, Form(pattern=r"^(fast|quality)$")] = "fast",
+    candidates: Annotated[int, Form(ge=1, le=4)] = 1,
+    photo_mode: Annotated[str, Form(pattern=r"^(cadre|fond)$")] = "cadre",
+    logo: Annotated[UploadFile | None, File()] = None,
+    photo: Annotated[UploadFile | None, File()] = None,
+):
+    """Genere une affiche PNG. En-tete X-Image-Source : "ai", "photo" ou "fallback"."""
+    for value, catalog, label in ((sector, SECTORS, "sector"), (style, STYLES, "style"), (format, FORMATS, "format")):
+        if value not in catalog:
+            raise HTTPException(status_code=422, detail=f"{label} inconnu : {value!r}. Valeurs : {', '.join(catalog)}.")
+
+    width, height, _ = FORMATS[format]
+    orientation = "landscape" if width > height * 1.2 else "portrait" if height > width * 1.2 else "square"
+    logo_img = read_upload_image(logo, "Logo")
+    photo_img = read_upload_image(photo, "Photo")
+
+    if photo_mode == "fond":
+        # La photo du client sert de fond : aucune generation, donc ni modele ni cout.
+        if photo_img is None:
+            raise HTTPException(status_code=400, detail="Le mode « photo en fond » demande une photo.")
+        background, source, poster_photo, grain = photo_img, "photo", None, False
+    else:
+        prompt, negative = build_prompt(sector, style, details, orientation)
+        try:
+            background, source = generate_background(prompt, negative, style, quality, candidates, (width, height))
+        except GenerationError as exc:
+            raise HTTPException(status_code=503, detail=f"Generation d'image indisponible : {exc}") from exc
+        poster_photo, grain = photo_img, True
+
+    spec = PosterSpec(
+        business_name=business_name.strip(),
+        headline=headline.strip(),
+        subline=subline.strip(),
+        offer=offer.strip(),
+        contact=contact.strip(),
+        style=style,
+        logo=logo_img,
+        photo=poster_photo,
+    )
+    poster = compose_poster(background, spec, (width, height), grain=grain)
 
     buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
+    poster.save(buffer, format="PNG")
     buffer.seek(0)
     gc.collect()
-
     return StreamingResponse(
         buffer,
         media_type="image/png",
-        headers={"Cache-Control": "no-store"},
+        headers={"Cache-Control": "no-store", "X-Image-Source": source},
     )
 
 
-@app.post("/generate-avatar")
-def generate_avatar(
-    prompt: str = Query(..., min_length=1, max_length=500),
-    quality: str = Query(default="fast", pattern=r"^(fast|quality)$"),
-):
-    """Generate a portrait-oriented avatar using the same API contract as /generate."""
-    clean_prompt = prompt.strip()
-    if not clean_prompt:
-        raise HTTPException(status_code=400, detail="Prompt cannot be empty.")
-
-    try:
-        image = build_generated_image(clean_prompt, quality=quality, is_avatar=True)
-    except Exception:
-        image = generate_avatar_fallback_image(clean_prompt)
-
-    buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
-    buffer.seek(0)
-    gc.collect()
-
-    return StreamingResponse(
-        buffer,
-        media_type="image/png",
-        headers={"Cache-Control": "no-store"},
-    )
-
-
-@app.post("/speak")
-def speak_text(
-    text: str = Query(..., min_length=1, max_length=500),
-):
-    """Generate a lightweight WAV response from text for local voice previewing."""
-    clean_text = text.strip()
-    if not clean_text:
-        raise HTTPException(status_code=400, detail="Text cannot be empty.")
-
-    try:
-        audio_bytes = generate_speech_wav(clean_text)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Speech generation failed: {exc}") from exc
-
-    return StreamingResponse(
-        io.BytesIO(audio_bytes),
-        media_type="audio/wav",
-        headers={"Cache-Control": "no-store"},
-    )
-
-
-@app.post("/generate-video")
-def generate_video(
-    prompt: str = Query(..., min_length=1, max_length=500),
-):
-    """Generate a small animated GIF row for avatar/video demo flows."""
-    clean_prompt = prompt.strip()
-    if not clean_prompt:
-        raise HTTPException(status_code=400, detail="Prompt cannot be empty.")
-
-    try:
-        gif_bytes = generate_avatar_gif(clean_prompt)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Video generation failed: {exc}") from exc
-
-    return StreamingResponse(
-        io.BytesIO(gif_bytes),
-        media_type="image/gif",
-        headers={"Cache-Control": "no-store"},
-    )
-
-
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def root():
-    return {"message": "MirageAI backend is running."}
+    return RedirectResponse(url="/app/")
+
+
+app.mount("/app", StaticFiles(directory=str(config.ROOT / "frontend"), html=True), name="frontend")
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=True)

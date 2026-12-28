@@ -1,0 +1,2662 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>MirageAI — Studio d’affiches commerciales</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23171614'/%3E%3Crect x='7' y='6' width='18' height='20' rx='2' fill='%23f4f3ef'/%3E%3Crect x='10' y='9' width='12' height='3' rx='1' fill='%23171614'/%3E%3Crect x='10' y='15' width='12' height='8' rx='1' fill='%23d6b26a'/%3E%3C/svg%3E">
+<style>
+  @font-face {
+    font-family: "Poppins";
+    src: url("./fonts/Poppins-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Poppins";
+    src: url("./fonts/Poppins-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Poppins";
+    src: url("./fonts/Poppins-ExtraBold.ttf") format("truetype");
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --bg: #f4f3ef;
+    --surface: #ffffff;
+    --stage: #e9e7e0;
+    --field: #faf9f6;
+    --ink: #171614;
+    --ink-muted: #56534d;
+    --ink-subtle: #6d6962;
+    --line: rgba(23, 22, 20, 0.14);
+    --line-strong: rgba(23, 22, 20, 0.28);
+    --action: #171614;
+    --action-hover: #2d2b27;
+    --action-ink: #ffffff;
+
+    --ok-ink: #185c3d;
+    --ok-bg: #edf6f1;
+    --ok-line: #b7d9c6;
+    --warn-ink: #7a4800;
+    --warn-bg: #fdf4e3;
+    --warn-line: #e9cc95;
+    --err-ink: #991f1f;
+    --err-bg: #fbeeee;
+    --err-line: #e7baba;
+
+    --r-sm: 6px;
+    --r-md: 10px;
+    --r-lg: 14px;
+
+    --s-1: 4px;
+    --s-2: 8px;
+    --s-3: 12px;
+    --s-4: 16px;
+    --s-5: 20px;
+    --s-6: 24px;
+    --s-8: 32px;
+
+    --header-h: 56px;
+    --font: "Poppins", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: var(--s-4);
+    top: -100px;
+    background: var(--action);
+    color: var(--action-ink);
+    padding: var(--s-2) var(--s-4);
+    border-radius: var(--r-sm);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    z-index: 50;
+  }
+  .skip-link:focus { top: var(--s-2); }
+
+  :focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+  }
+
+  /* ── En-tête ──────────────────────────────────────────────────────────── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    min-height: var(--header-h);
+    display: flex;
+    align-items: center;
+  }
+
+  .topbar-inner {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: var(--s-2) var(--s-6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-3);
+    min-width: 0;
+  }
+
+  .brand-name {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .brand-desc {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .health-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--ink-muted);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.2;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .health-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink-subtle);
+    flex-shrink: 0;
+  }
+
+  .health-pill[data-state="ok"] {
+    background: var(--ok-bg);
+    border-color: var(--ok-line);
+    color: var(--ok-ink);
+  }
+  .health-pill[data-state="ok"] .health-dot { background: var(--ok-ink); }
+
+  .health-pill[data-state="warn"] {
+    background: var(--warn-bg);
+    border-color: var(--warn-line);
+    color: var(--warn-ink);
+  }
+  .health-pill[data-state="warn"] .health-dot { background: #b56c00; }
+
+  .health-pill[data-state="error"] {
+    background: var(--err-bg);
+    border-color: var(--err-line);
+    color: var(--err-ink);
+  }
+  .health-pill[data-state="error"] .health-dot { background: var(--err-ink); }
+
+  /* ── Structure principale ─────────────────────────────────────────────── */
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: var(--s-4) var(--s-6) var(--s-6);
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(400px, 460px) minmax(0, 1fr);
+    gap: var(--s-6);
+    align-items: start;
+  }
+
+  /* ── Panneau formulaire ───────────────────────────────────────────────── */
+  .editor {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    overflow: clip;
+  }
+
+  .editor-body {
+    padding: var(--s-4) var(--s-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  fieldset.group {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  fieldset.group + fieldset.group,
+  .divider {
+    border-top: 1px solid var(--line);
+    padding-top: var(--s-3);
+  }
+
+  legend.group-title {
+    float: left;
+    width: 100%;
+    margin: 0 0 var(--s-1);
+    padding: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .field-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+
+  label,
+  .field-label {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ink-muted);
+    line-height: 1.3;
+  }
+
+  .req-mark {
+    color: var(--err-ink);
+    margin-left: 2px;
+  }
+
+  .char-count {
+    font-size: 11px;
+    color: var(--ink-subtle);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  input[type="text"],
+  input[type="search"],
+  select,
+  textarea {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 11px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--field);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+  }
+
+  input[type="text"]::placeholder,
+  textarea::placeholder {
+    color: var(--ink-subtle);
+    opacity: 0.9;
+  }
+
+  input[type="text"]:hover,
+  select:hover,
+  textarea:hover {
+    border-color: rgba(23, 22, 20, 0.45);
+  }
+
+  input[type="text"]:focus,
+  select:focus,
+  textarea:focus {
+    background: var(--surface);
+    border-color: var(--ink);
+  }
+
+  input[aria-invalid="true"],
+  input[aria-invalid="true"]:hover,
+  input[aria-invalid="true"]:focus,
+  select[aria-invalid="true"],
+  select[aria-invalid="true"]:hover,
+  select[aria-invalid="true"]:focus {
+    border-color: var(--err-ink);
+    background: var(--err-bg);
+  }
+
+  input[aria-invalid="true"]:focus-visible,
+  select[aria-invalid="true"]:focus-visible {
+    outline-color: var(--err-ink);
+  }
+
+  select {
+    cursor: pointer;
+    text-overflow: ellipsis;
+  }
+
+  .field-error {
+    margin: 0;
+    font-size: 12px;
+    color: var(--err-ink);
+    line-height: 1.3;
+  }
+
+  .field-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-subtle);
+    line-height: 1.35;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-3);
+    align-items: start;
+  }
+
+  .row-sector {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: var(--s-3);
+    align-items: start;
+  }
+
+  /* ── Sélecteurs visuels : style & format ──────────────────────────────── */
+  .style-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-2);
+    align-items: stretch;
+  }
+
+  .choice {
+    position: relative;
+    display: block;
+    margin: 0;
+    height: 100%;
+  }
+
+  .choice input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .choice-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 5px;
+    height: 100%;
+    min-height: 58px;
+    padding: 8px 10px;
+    background: var(--field);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    color: var(--ink);
+  }
+
+  .choice input[type="radio"]:hover + .choice-card {
+    border-color: rgba(23, 22, 20, 0.5);
+  }
+
+  .choice input[type="radio"]:focus-visible + .choice-card {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+  }
+
+  .choice input[type="radio"]:checked + .choice-card {
+    background: var(--surface);
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
+  .style-swatches {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid rgba(23, 22, 20, 0.18);
+    flex-shrink: 0;
+  }
+
+  .choice-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .choice-sub {
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--ink-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .format-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-2);
+  }
+
+  .format-card {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 74px;
+    padding: 8px 6px;
+    gap: 5px;
+  }
+
+  .ratio-box-wrap {
+    width: 28px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+  }
+
+  .ratio-box {
+    display: block;
+    border: 1.5px solid var(--ink-muted);
+    background: rgba(23, 22, 20, 0.06);
+    border-radius: 2px;
+  }
+
+  .choice input[type="radio"]:checked + .format-card .ratio-box {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+
+  /* ── Section repliable : Ambiance & visuels ───────────────────────────── */
+  details.extras {
+    border-top: 1px solid var(--line);
+    padding-top: var(--s-3);
+  }
+
+  details.extras summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    min-height: 36px;
+    padding: 4px 0;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    user-select: none;
+  }
+
+  details.extras summary::-webkit-details-marker { display: none; }
+
+  .summary-left {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .summary-chevron {
+    width: 14px;
+    height: 14px;
+    color: var(--ink-muted);
+    transition: transform 0.16s ease;
+    flex-shrink: 0;
+  }
+
+  details.extras[open] .summary-chevron { transform: rotate(180deg); }
+
+  .summary-meta {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-subtle);
+  }
+
+  .extras-body {
+    margin-top: var(--s-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  /* ── Zones d'import fichier ───────────────────────────────────────────── */
+  .dropzone {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: 52px;
+    padding: 8px 10px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--r-sm);
+    background: var(--field);
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+  }
+
+  .dropzone:hover,
+  .dropzone.is-dragover {
+    border-color: var(--ink);
+    background: var(--surface);
+  }
+
+  .dropzone input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .dropzone input[type="file"]:focus-visible + .file-trigger {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+  }
+
+  .file-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .file-trigger:hover { border-color: var(--ink); }
+
+  .file-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .file-thumb {
+    width: 34px;
+    height: 34px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .file-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .file-name {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .file-size {
+    font-size: 11px;
+    color: var(--ink-subtle);
+  }
+
+  .file-clear {
+    border: 0;
+    background: transparent;
+    color: var(--err-ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 8px;
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .file-clear:hover { background: var(--err-bg); }
+
+  /* ── Barre d'action principale ────────────────────────────────────────── */
+  .form-actions {
+    padding: var(--s-3) var(--s-5) var(--s-4);
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    min-height: 46px;
+    padding: 0 18px;
+    border-radius: var(--r-sm);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+  }
+
+  .btn-primary {
+    width: 100%;
+    justify-content: center;
+    border: 1px solid var(--action);
+    background: var(--action);
+    color: var(--action-ink);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--action-hover);
+    border-color: var(--action-hover);
+  }
+
+  .btn:active:not(:disabled),
+  .btn.is-pressed,
+  .tool-btn:active,
+  .brief-chip:active,
+  .choice input[type="radio"]:active + .choice-card {
+    transform: translateY(1px) scale(0.99);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.72;
+    cursor: wait;
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  .btn-secondary:hover { background: var(--field); }
+
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .btn-primary .kbd {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .btn-secondary .kbd {
+    background: var(--field);
+    border: 1px solid var(--line-strong);
+    color: var(--ink-muted);
+  }
+
+  .btn {
+    transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease, transform 0.1s ease;
+  }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    animation: spin 0.75s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Panneau d'aperçu / résultat ──────────────────────────────────────── */
+  .preview-col {
+    position: sticky;
+    top: var(--s-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    min-width: 0;
+  }
+
+  .stage-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stage-head {
+    padding: var(--s-3) var(--s-4);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    flex-wrap: wrap;
+  }
+
+  .stage-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .stage-meta {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-panel {
+    background: var(--stage);
+    padding: var(--s-5) var(--s-6);
+    min-height: 460px;
+    max-height: calc(100vh - 250px);
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-3);
+  }
+
+  .result-panel[data-zoom-mode="fixed"] {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .canvas-scroll-inner {
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-3);
+    min-width: 100%;
+  }
+
+  .canvas-frame {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    line-height: 0;
+  }
+
+  .canvas-frame.is-zoomed {
+    max-width: none;
+  }
+
+  .result-panel img#result {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100vh - 300px);
+    width: auto;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 18px 40px -18px rgba(23, 22, 20, 0.38), 0 0 0 1px rgba(23, 22, 20, 0.1);
+  }
+
+  .canvas-frame.is-zoomed img#result {
+    max-width: none;
+    max-height: none;
+  }
+
+  @keyframes posterReveal {
+    from {
+      opacity: 0;
+      filter: blur(14px);
+      transform: scale(1.022);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+      transform: scale(1);
+    }
+  }
+
+  img#result.is-revealing {
+    animation: posterReveal 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* ── Repères de marges d'impression (6 %, alignés sur compose.py) ──────── */
+  .safe-guides {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    border-radius: 4px;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+
+  .canvas-frame.show-guides .safe-guides {
+    opacity: 1;
+  }
+
+  .safe-guides-box {
+    position: absolute;
+    inset: 6%;
+    border: 1px dashed rgba(255, 255, 255, 0.9);
+    outline: 1px dashed rgba(23, 22, 20, 0.45);
+    outline-offset: -1px;
+  }
+
+  .safe-guides-box::before,
+  .safe-guides-box::after {
+    content: "";
+    position: absolute;
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 0 0 0.5px rgba(23, 22, 20, 0.35);
+  }
+
+  .safe-guides-box::before {
+    width: 1px;
+    height: 12px;
+    left: 50%;
+    top: -6px;
+    transform: translateX(-50%);
+  }
+
+  .safe-guides-box::after {
+    width: 12px;
+    height: 1px;
+    top: 50%;
+    left: -6px;
+    transform: translateY(-50%);
+  }
+
+  .safe-guides-tag {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -100%);
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+    background: rgba(23, 22, 20, 0.82);
+    border-radius: 3px 3px 0 0;
+    white-space: nowrap;
+  }
+
+  /* ── Barre d'état technique sous le canevas ────────────────────────────── */
+  .canvas-toolbar {
+    padding: 8px var(--s-4);
+    background: var(--field);
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    flex-wrap: wrap;
+  }
+
+  .tech-specs {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .tech-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .tech-sep {
+    color: var(--line-strong);
+    user-select: none;
+  }
+
+  .toolbar-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    flex-wrap: wrap;
+  }
+
+  .zoom-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .zoom-btn {
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    padding: 6px 8px;
+    min-height: 30px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.12s ease, color 0.12s ease;
+    white-space: nowrap;
+  }
+
+  .zoom-btn + .zoom-btn {
+    border-left: 1px solid var(--line);
+  }
+
+  .zoom-btn:hover {
+    color: var(--ink);
+    background: var(--field);
+  }
+
+  .zoom-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--action-ink);
+    font-weight: 700;
+  }
+
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+  }
+
+  .tool-btn svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  .tool-btn:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+
+  .tool-btn[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--action-ink);
+    font-weight: 700;
+  }
+
+  /* ── Briefs d'exemple cliquables (état vide) ──────────────────────────── */
+  .sample-briefs {
+    width: 100%;
+    max-width: 580px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .sample-briefs-label {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .brief-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-2);
+    width: 100%;
+  }
+
+  .brief-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+  }
+
+  .brief-chip:hover {
+    border-color: var(--ink);
+  }
+
+  .brief-chip.is-active {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
+  .brief-chip-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .brief-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    border: 1px solid rgba(23, 22, 20, 0.2);
+    flex-shrink: 0;
+  }
+
+  .brief-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brief-meta {
+    font-size: 11px;
+    color: var(--ink-subtle);
+    line-height: 1.25;
+  }
+
+  /* ── Gabarit schématique d'aperçu (avant génération) ──────────────────── */
+  .poster-guide-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-3);
+    width: 100%;
+    height: 100%;
+    justify-content: center;
+  }
+
+  .poster-guide {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    width: min(100%, 380px);
+    max-height: min(50vh, 390px);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    background: #121422;
+    color: #ffffff;
+    box-shadow: 0 18px 36px -18px rgba(23, 22, 20, 0.32), 0 0 0 1px rgba(23, 22, 20, 0.16);
+    transition: background-color 0.24s ease, aspect-ratio 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    --guide-accent: #ffc800;
+    --guide-dark: #121422;
+  }
+
+  .poster-guide.is-zoomed {
+    max-width: none;
+    max-height: none;
+  }
+
+  @keyframes ratioSettle {
+    0% { transform: scale(0.965); opacity: 0.86; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .poster-guide.is-morphing {
+    animation: ratioSettle 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .guide-inner {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 7%;
+  }
+
+  .poster-guide[data-orientation="portrait"] {
+    width: auto;
+    height: min(50vh, 390px);
+    max-width: 100%;
+  }
+
+  .poster-guide[data-orientation="landscape"] {
+    width: min(100%, 500px);
+    height: auto;
+    max-height: 310px;
+  }
+
+  .poster-guide.is-zoomed[data-orientation="portrait"],
+  .poster-guide.is-zoomed[data-orientation="landscape"],
+  .poster-guide.is-zoomed[data-orientation="square"] {
+    max-width: none;
+    max-height: none;
+  }
+
+  .poster-guide[data-style="promo"] {
+    --guide-accent: #ffc800;
+    --guide-dark: #121422;
+    background: #1c1f33;
+  }
+
+  .poster-guide[data-style="premium"] {
+    --guide-accent: #d6b26a;
+    --guide-dark: #0c0c0e;
+    background: #18181b;
+  }
+
+  .poster-guide[data-style="street"] {
+    --guide-accent: #ff4081;
+    --guide-dark: #0a0a14;
+    background: #181528;
+  }
+
+  .poster-guide::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.025) 0,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+    pointer-events: none;
+  }
+
+  .guide-street-wedge {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 38%;
+    height: 18%;
+    background: var(--guide-accent);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+    opacity: 0.92;
+    pointer-events: none;
+  }
+
+  .poster-guide[data-style="street"] .guide-street-wedge { display: block; }
+
+  .guide-header {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 22px;
+  }
+
+  .guide-logo {
+    max-height: 26px;
+    max-width: 64px;
+    padding: 3px 5px;
+    background: rgba(255, 255, 255, 0.94);
+    border-radius: 4px;
+    object-fit: contain;
+  }
+
+  .guide-business {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--guide-accent);
+    text-transform: uppercase;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .poster-guide[data-style="street"] .guide-business { color: #ffffff; }
+
+  .guide-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-block: 10px auto;
+    max-width: 100%;
+  }
+
+  .poster-guide[data-style="premium"] .guide-body {
+    margin-block: auto 10px;
+  }
+
+  .poster-guide[data-orientation="landscape"] .guide-body {
+    max-width: 60%;
+  }
+
+  .guide-rule {
+    display: none;
+    width: 36px;
+    height: 3px;
+    background: var(--guide-accent);
+    margin-bottom: 2px;
+  }
+
+  .poster-guide[data-style="premium"] .guide-rule { display: block; }
+
+  .guide-headline {
+    margin: 0;
+    font-size: clamp(16px, 2vw, 24px);
+    font-weight: 800;
+    line-height: 1.06;
+    color: #ffffff;
+    overflow-wrap: anywhere;
+  }
+
+  .poster-guide[data-style="promo"] .guide-headline,
+  .poster-guide[data-style="street"] .guide-headline {
+    text-transform: uppercase;
+  }
+
+  .guide-subline {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, 0.85);
+    overflow-wrap: anywhere;
+  }
+
+  .guide-photo-slot {
+    position: relative;
+    z-index: 1;
+    align-self: center;
+    max-width: 46%;
+    max-height: 110px;
+    border-radius: 6px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.08);
+    object-fit: cover;
+    margin-top: auto;
+  }
+
+  .poster-guide[data-orientation="landscape"] .guide-photo-slot {
+    position: absolute;
+    right: 7%;
+    top: 22%;
+    max-width: 32%;
+    max-height: 55%;
+  }
+
+  /* Mode « photo en fond » : la photo remplit la maquette, assombrie pour garder le texte lisible. */
+  .poster-guide[data-photo-mode="fond"] .guide-photo-slot {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    filter: brightness(0.6);
+  }
+
+  .style-grid.photo-mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: var(--s-2);
+  }
+
+  .guide-offer {
+    position: relative;
+    z-index: 2;
+    align-self: flex-end;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--guide-accent);
+    color: var(--guide-dark);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-top: 8px;
+  }
+
+  .poster-guide[data-style="promo"] .guide-offer {
+    border-radius: 999px;
+    padding: 8px 12px;
+    text-transform: uppercase;
+  }
+
+  .guide-contact {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    margin: 0;
+    padding: 9px 12px;
+    background: var(--guide-accent);
+    color: var(--guide-dark);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .guide-caption {
+    margin: 0;
+    max-width: 44ch;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.4;
+  }
+
+  /* ── Pied d'aperçu : statut & téléchargement ──────────────────────────── */
+  .stage-foot {
+    padding: var(--s-3) var(--s-4);
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    min-height: 58px;
+    flex-wrap: wrap;
+    background: var(--surface);
+  }
+
+  .status {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-muted);
+    line-height: 1.4;
+    flex: 1;
+    min-width: 180px;
+  }
+
+  .status.ok { color: var(--ok-ink); font-weight: 700; }
+  .status.warn { color: var(--warn-ink); font-weight: 700; }
+  .status.error { color: var(--err-ink); font-weight: 700; }
+
+  .status-banner {
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--line);
+    background: var(--field);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .status-banner.warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-line);
+    color: var(--warn-ink);
+  }
+  .status-banner.error {
+    background: var(--err-bg);
+    border-color: var(--err-line);
+    color: var(--err-ink);
+  }
+
+  /* ── Pied de page ─────────────────────────────────────────────────────── */
+  .footer {
+    border-top: 1px solid var(--line);
+    margin-top: auto;
+  }
+
+  .footer-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: var(--s-3) var(--s-6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--ink-subtle);
+  }
+
+  .footer a {
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* ── Responsive ───────────────────────────────────────────────────────── */
+  @media (max-width: 980px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+
+    .preview-col {
+      position: static;
+    }
+
+    .result-panel {
+      min-height: 360px;
+      max-height: none;
+    }
+
+    .result-panel img#result {
+      max-height: 70vh;
+    }
+
+    .poster-guide {
+      max-height: 400px;
+    }
+
+    .poster-guide[data-orientation="portrait"] {
+      height: 380px;
+    }
+
+    .form-actions {
+      position: static;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .topbar-inner {
+      padding: var(--s-2) var(--s-4);
+      flex-wrap: wrap;
+      gap: var(--s-2);
+    }
+
+    .brand {
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-desc {
+      white-space: normal;
+      font-size: 12px;
+    }
+
+    main {
+      padding: var(--s-4) var(--s-4) var(--s-6);
+    }
+
+    .editor-body {
+      padding: var(--s-4);
+    }
+
+    input[type="text"],
+    select {
+      min-height: 44px;
+    }
+
+    details.extras summary {
+      min-height: 44px;
+    }
+
+    .file-trigger {
+      min-height: 40px;
+    }
+
+    .form-actions {
+      padding: var(--s-3) var(--s-4) var(--s-4);
+    }
+
+    .result-panel {
+      padding: var(--s-4);
+      min-height: 320px;
+    }
+
+    .kbd {
+      display: none;
+    }
+
+    .canvas-toolbar {
+      padding: var(--s-2) var(--s-3);
+    }
+
+    .brief-list {
+      grid-template-columns: 1fr;
+    }
+
+    .footer-inner {
+      padding: var(--s-3) var(--s-4);
+    }
+  }
+
+  @media (hover: none) {
+    .kbd {
+      display: none;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .row-2,
+    .row-sector {
+      grid-template-columns: 1fr;
+    }
+
+    .style-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .style-grid .choice-card {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--s-3);
+      min-height: 44px;
+    }
+
+    .format-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .poster-guide[data-orientation="portrait"] {
+      height: 300px;
+    }
+
+    .poster-guide.is-zoomed[data-orientation="portrait"] {
+      height: auto;
+    }
+
+    .toolbar-controls {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .zoom-btn {
+      min-height: 36px;
+      padding: 6px 9px;
+    }
+
+    .tool-btn {
+      min-height: 36px;
+    }
+
+    .stage-foot {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .stage-foot .btn-secondary {
+      width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Aller à la création</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1 class="brand-name">MirageAI</h1>
+      <p class="brand-desc">Affiches publicitaires prêtes à publier</p>
+    </div>
+    <div id="health-pill" class="health-pill" role="status" aria-live="polite" data-state="">
+      <span class="health-dot" aria-hidden="true"></span>
+      <span id="health-text">Connexion…</span>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="workspace">
+    <!-- ── Formulaire ───────────────────────────────────────────────────── -->
+    <form id="form" class="editor" novalidate>
+      <div class="editor-body">
+        <div id="health-notice" class="status-banner" hidden></div>
+
+        <fieldset class="group">
+          <legend class="group-title">Texte de l’affiche</legend>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="business_name">Enseigne ou marque<span class="req-mark" aria-hidden="true">*</span></label>
+              <span class="char-count" data-count-for="business_name">0/60</span>
+            </div>
+            <input id="business_name" name="business_name" type="text" maxlength="60" required autocomplete="organization" placeholder="Ex. Salon Élégance">
+            <p class="field-error" id="err-business_name" hidden></p>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="headline">Accroche<span class="req-mark" aria-hidden="true">*</span></label>
+              <span class="char-count" data-count-for="headline">0/80</span>
+            </div>
+            <input id="headline" name="headline" type="text" maxlength="80" required placeholder="Ex. Soldes de la rentrée">
+            <p class="field-error" id="err-headline" hidden></p>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="subline">Sous-titre</label>
+              <span class="char-count" data-count-for="subline">0/140</span>
+            </div>
+            <input id="subline" name="subline" type="text" maxlength="140" placeholder="Ex. Coiffures, tresses et soins">
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="offer">Offre ou prix</label>
+              <input id="offer" name="offer" type="text" maxlength="40" placeholder="Ex. -30 %">
+            </div>
+            <div class="field">
+              <label for="contact">Téléphone ou adresse</label>
+              <input id="contact" name="contact" type="text" maxlength="100" placeholder="Ex. 6 70 00 00 00">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend class="group-title">Direction artistique</legend>
+
+          <div class="row-sector">
+            <div class="field">
+              <label for="sector">Activité</label>
+              <select id="sector" name="sector">
+                <option value="generique">Autre commerce</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="quality">Finition</label>
+              <select id="quality" name="quality" title="Rapide pour tester une idée, Soignée pour la publication.">
+                <option value="fast">Rapide</option>
+                <option value="quality">Soignée</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="style-label">Style graphique</span>
+            <div id="style" class="style-grid" role="radiogroup" aria-labelledby="style-label"></div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="format-label">Format</span>
+            <div id="format" class="format-grid" role="radiogroup" aria-labelledby="format-label"></div>
+          </div>
+        </fieldset>
+
+        <details id="extras" class="extras" open>
+          <summary>
+            <span class="summary-left">
+              <svg class="summary-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              <span>Visuels et note créative</span>
+            </span>
+            <span id="extras-meta" class="summary-meta">En option</span>
+          </summary>
+
+          <div class="extras-body">
+            <div class="field">
+              <div class="field-head">
+                <label for="details">Note créative</label>
+                <span class="char-count" data-count-for="details">0/200</span>
+              </div>
+              <input id="details" name="details" type="text" maxlength="200" placeholder="Ex. lumière chaude, bois brut">
+            </div>
+
+            <div class="field">
+              <label for="logo">Logo de l’enseigne</label>
+              <div class="dropzone" data-drop="logo">
+                <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+                <label class="file-trigger" for="logo">Importer</label>
+                <div class="file-info">
+                  <img id="logo-thumb" class="file-thumb" alt="Logo importé" hidden>
+                  <div class="file-meta">
+                    <span id="logo-name" class="file-name">Glissez une image ou importez-la</span>
+                    <span id="logo-size" class="file-size" hidden></span>
+                  </div>
+                </div>
+                <button type="button" id="logo-clear" class="file-clear" hidden>Retirer</button>
+              </div>
+              <p class="field-hint">PNG transparent conseillé (JPG ou WebP acceptés).</p>
+            </div>
+
+            <div class="field">
+              <label for="photo">Photo produit ou boutique</label>
+              <div class="dropzone" data-drop="photo">
+                <input id="photo" name="photo" type="file" accept="image/png,image/jpeg,image/webp">
+                <label class="file-trigger" for="photo">Importer</label>
+                <div class="file-info">
+                  <img id="photo-thumb" class="file-thumb" alt="Photo importée" hidden>
+                  <div class="file-meta">
+                    <span id="photo-name" class="file-name">Glissez une image ou importez-la</span>
+                    <span id="photo-size" class="file-size" hidden></span>
+                  </div>
+                </div>
+                <button type="button" id="photo-clear" class="file-clear" hidden>Retirer</button>
+              </div>
+              <div id="photo-mode-group" class="style-grid photo-mode-grid" role="radiogroup" aria-label="Utilisation de la photo" hidden>
+                <label class="choice">
+                  <input type="radio" name="photo_mode" value="fond" checked>
+                  <span class="choice-card">
+                    <span class="choice-name">Photo en fond</span>
+                    <span class="choice-sub">Votre photo remplit l’affiche</span>
+                  </span>
+                </label>
+                <label class="choice">
+                  <input type="radio" name="photo_mode" value="cadre">
+                  <span class="choice-card">
+                    <span class="choice-name">Photo encadrée</span>
+                    <span class="choice-sub">Au centre, sur un décor</span>
+                  </span>
+                </label>
+              </div>
+              <p class="field-hint">Photos de téléphone acceptées : elles sont réduites automatiquement. « Photo en fond » n’utilise aucun décor généré.</p>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="form-actions">
+        <button id="submit" class="btn btn-primary" type="submit">
+          <span id="submit-label">Créer l’affiche</span>
+          <kbd class="kbd" data-shortcut="enter">Ctrl+↵</kbd>
+        </button>
+      </div>
+    </form>
+
+    <!-- ── Panneau d'aperçu ─────────────────────────────────────────────── -->
+    <section class="preview-col" aria-label="Aperçu de l’affiche">
+      <div class="stage-card">
+        <div class="stage-head">
+          <h2 id="stage-title" class="stage-title">Maquette de l’affiche</h2>
+          <p id="stage-meta" class="stage-meta">1080 × 1080 px</p>
+        </div>
+
+        <div id="result-panel" class="result-panel" data-zoom-mode="fit">
+          <div class="canvas-scroll-inner">
+            <div id="canvas-frame" class="canvas-frame">
+              <img id="result" alt="Affiche publicitaire créée" hidden>
+
+              <div id="poster-guide" class="poster-guide" data-style="promo" data-orientation="square" aria-hidden="true">
+                <div class="guide-street-wedge"></div>
+                <div class="guide-inner">
+                  <div class="guide-header">
+                    <img id="guide-logo" class="guide-logo" alt="" hidden>
+                    <span id="guide-business" class="guide-business">Votre enseigne</span>
+                  </div>
+                  <div class="guide-body">
+                    <div class="guide-rule"></div>
+                    <p id="guide-headline" class="guide-headline">Votre accroche ici</p>
+                    <p id="guide-subline" class="guide-subline" hidden></p>
+                  </div>
+                  <img id="guide-photo" class="guide-photo-slot" alt="" hidden>
+                  <div id="guide-offer" class="guide-offer" hidden></div>
+                </div>
+                <div id="guide-contact" class="guide-contact" hidden></div>
+              </div>
+
+              <div class="safe-guides" aria-hidden="true">
+                <div class="safe-guides-box">
+                  <span class="safe-guides-tag">Marge 6 %</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="placeholder" class="poster-guide-wrap" style="height:auto">
+              <p class="guide-caption">Schéma de mise en page. Le décor photographique et la composition finale s’affichent après création.</p>
+              <div class="sample-briefs" aria-label="Exemples de briefs publicitaires">
+                <p class="sample-briefs-label">Essayer un brief prêt à l’emploi :</p>
+                <div id="brief-list" class="brief-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-toolbar" aria-label="Outils techniques du canevas">
+          <div class="tech-specs">
+            <span>Ratio <span id="tech-ratio" class="tech-chip">1:1</span></span>
+            <span class="tech-sep" aria-hidden="true">·</span>
+            <span id="tech-res" class="tech-chip">1080 × 1080 px</span>
+          </div>
+
+          <div class="toolbar-controls">
+            <div class="zoom-group" role="group" aria-label="Zoom du canevas">
+              <button type="button" class="zoom-btn" data-zoom="fit" aria-pressed="true">Ajuster</button>
+              <button type="button" class="zoom-btn" data-zoom="0.5" aria-pressed="false">50 %</button>
+              <button type="button" class="zoom-btn" data-zoom="0.75" aria-pressed="false">75 %</button>
+              <button type="button" class="zoom-btn" data-zoom="1" aria-pressed="false">100 %</button>
+            </div>
+            <button type="button" id="toggle-guides" class="tool-btn" aria-pressed="false" title="Afficher ou masquer la marge de sécurité de 6 %">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="1"/>
+                <rect x="7" y="7" width="10" height="10" stroke-dasharray="2.5 2"/>
+              </svg>
+              <span>Marges</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-foot">
+          <p id="status" class="status" aria-live="polite">Indiquez votre enseigne et votre accroche pour commencer.</p>
+          <a id="download" class="btn btn-secondary" hidden download="affiche.png">
+            <span>Enregistrer en PNG</span>
+            <kbd class="kbd" data-shortcut="save">Ctrl+S</kbd>
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>MirageAI — Studio d’affiches</span>
+    <span>Typographie <a href="./fonts/OFL.txt">Poppins (SIL OFL 1.1)</a></span>
+  </div>
+</footer>
+
+<script>
+  // Même origine quand la page est servie par le backend ; sinon backend local.
+  const apiBase = location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:8000';
+
+  const form = document.getElementById('form');
+  const submit = document.getElementById('submit');
+  const submitLabel = document.getElementById('submit-label');
+  const result = document.getElementById('result');
+  const resultPanel = document.getElementById('result-panel');
+  const canvasFrame = document.getElementById('canvas-frame');
+  const placeholder = document.getElementById('placeholder');
+  const statusBox = document.getElementById('status');
+  const download = document.getElementById('download');
+  const stageTitle = document.getElementById('stage-title');
+  const stageMeta = document.getElementById('stage-meta');
+  const techRatio = document.getElementById('tech-ratio');
+  const techRes = document.getElementById('tech-res');
+  const toggleGuides = document.getElementById('toggle-guides');
+  const briefList = document.getElementById('brief-list');
+  const healthPill = document.getElementById('health-pill');
+  const healthText = document.getElementById('health-text');
+  const healthNotice = document.getElementById('health-notice');
+  const extrasMeta = document.getElementById('extras-meta');
+  const photoModeGroup = document.getElementById('photo-mode-group');
+
+  const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+  if (isMac) {
+    for (const el of document.querySelectorAll('[data-shortcut="enter"]')) el.textContent = '⌘↵';
+    for (const el of document.querySelectorAll('[data-shortcut="save"]')) el.textContent = '⌘S';
+  }
+
+  const SAMPLE_BRIEFS = [
+    {
+      id: 'salon',
+      title: 'Salon Élégance',
+      meta: 'Beauté · Promo · 1:1',
+      business_name: 'Salon Élégance',
+      headline: 'Soldes de la rentrée',
+      subline: 'Coiffures, tresses et soins',
+      offer: '-30 %',
+      contact: '6 70 00 00 00',
+      sector: 'coiffure',
+      style: 'promo',
+      format: 'carre',
+      quality: 'fast',
+      details: 'Miroirs lumineux, ambiance chaleureuse',
+    },
+    {
+      id: 'grill',
+      title: 'Brazza Grill',
+      meta: 'Resto · Street · 9:16',
+      business_name: 'Brazza Grill',
+      headline: 'Soirée grillades ce vendredi',
+      subline: 'Poisson braisé, alloco et sauces maison',
+      offer: 'Menu 4 500 F',
+      contact: '6 91 24 08 15',
+      sector: 'restaurant',
+      style: 'street',
+      format: 'story',
+      quality: 'fast',
+      details: 'Table en bois sombre, fumée légère',
+    },
+    {
+      id: 'immo',
+      title: 'Immo Horizons',
+      meta: 'Immo · Premium · A',
+      business_name: 'Immo Horizons',
+      headline: 'Résidences Les Palmiers',
+      subline: 'Appartements neufs de 2 à 4 pièces',
+      offer: 'Dès 45 000 F/mois',
+      contact: '6 55 12 34 00',
+      sector: 'immobilier',
+      style: 'premium',
+      format: 'affiche',
+      quality: 'quality',
+      details: 'Lumière dorée de fin d’après-midi',
+    },
+  ];
+
+  const guide = document.getElementById('poster-guide');
+  const guideBusiness = document.getElementById('guide-business');
+  const guideHeadline = document.getElementById('guide-headline');
+  const guideSubline = document.getElementById('guide-subline');
+  const guideOffer = document.getElementById('guide-offer');
+  const guideContact = document.getElementById('guide-contact');
+  const guideLogo = document.getElementById('guide-logo');
+  const guidePhoto = document.getElementById('guide-photo');
+
+  const STYLE_META = {
+    promo:   { short: 'Promo',   accent: '#ffc800', dark: '#121422' },
+    premium: { short: 'Premium', accent: '#d6b26a', dark: '#0c0c0e' },
+    street:  { short: 'Street',  accent: '#ff4081', dark: '#0a0a14' },
+  };
+
+  const FORMAT_SHORT = {
+    carre:   'Carré',
+    story:   'Story',
+    paysage: 'Paysage',
+    affiche: 'Affiche',
+  };
+
+  const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;   // limite serveur, après réduction
+  const MAX_RAW_BYTES = 40 * 1024 * 1024;      // avant réduction dans le navigateur
+  const SHRINK_ABOVE_BYTES = 1.5 * 1024 * 1024;
+  const MAX_SIDE = 2600;
+  const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let formatsCatalog = {};
+  let hasGenerated = false;
+  let currentZoom = 'fit';
+  let lastFormatKey = 'carre';
+  let lastStyleKey = 'promo';
+  const uploadUrls = { logo: null, photo: null };
+
+  function gcd(a, b) {
+    let x = Math.abs(Math.round(a));
+    let y = Math.abs(Math.round(b));
+    while (y) { const t = y; y = x % y; x = t; }
+    return x || 1;
+  }
+
+  function formatRatio(w, h) {
+    if (Math.abs((h / w) - Math.SQRT2) < 0.015) return '1:1,41';
+    if (Math.abs((w / h) - Math.SQRT2) < 0.015) return '1,41:1';
+    const d = gcd(w, h);
+    return `${w / d}:${h / d}`;
+  }
+
+  function applyZoom() {
+    const formatKey = getSelectedValue('format') || 'carre';
+    const fmt = formatsCatalog[formatKey] || { width: 1080, height: 1080 };
+    const isFixed = currentZoom !== 'fit';
+    resultPanel.dataset.zoomMode = isFixed ? 'fixed' : 'fit';
+    canvasFrame.classList.toggle('is-zoomed', isFixed);
+    guide.classList.toggle('is-zoomed', isFixed);
+
+    if (isFixed) {
+      const factor = parseFloat(currentZoom);
+      const targetW = Math.round(fmt.width * factor);
+      const targetH = Math.round(fmt.height * factor);
+      guide.style.width = `${targetW}px`;
+      guide.style.height = `${targetH}px`;
+      result.style.width = `${targetW}px`;
+      result.style.height = 'auto';
+    } else {
+      guide.style.width = '';
+      guide.style.height = '';
+      result.style.width = '';
+      result.style.height = '';
+    }
+
+    for (const btn of document.querySelectorAll('.zoom-btn')) {
+      btn.setAttribute('aria-pressed', btn.dataset.zoom === currentZoom ? 'true' : 'false');
+    }
+  }
+
+  function triggerGuideAnimation() {
+    if (prefersReducedMotion) return;
+    guide.classList.remove('is-morphing');
+    void guide.offsetWidth;
+    guide.classList.add('is-morphing');
+  }
+
+  function flashButton(el) {
+    if (!el || prefersReducedMotion) return;
+    el.classList.remove('is-pressed');
+    void el.offsetWidth;
+    el.classList.add('is-pressed');
+    setTimeout(() => el.classList.remove('is-pressed'), 140);
+  }
+
+  function renderSampleBriefs() {
+    briefList.innerHTML = '';
+    for (const brief of SAMPLE_BRIEFS) {
+      const styleMeta = STYLE_META[brief.style] || { accent: '#56534d' };
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'brief-chip';
+      btn.dataset.briefId = brief.id;
+      btn.innerHTML =
+        `<span class="brief-chip-top">` +
+          `<span class="brief-dot" style="background:${styleMeta.accent}" aria-hidden="true"></span>` +
+          `<span class="brief-title">${brief.title}</span>` +
+        `</span>` +
+        `<span class="brief-meta">${brief.meta}</span>`;
+      btn.addEventListener('click', () => applySampleBrief(brief));
+      briefList.appendChild(btn);
+    }
+  }
+
+  function applySampleBrief(brief) {
+    for (const field of ['business_name', 'headline', 'subline', 'offer', 'contact', 'details']) {
+      const el = document.getElementById(field);
+      el.value = brief[field] || '';
+      if (field === 'business_name' || field === 'headline') clearFieldError(field);
+    }
+
+    const sectorEl = document.getElementById('sector');
+    if ([...sectorEl.options].some((o) => o.value === brief.sector)) sectorEl.value = brief.sector;
+    document.getElementById('quality').value = brief.quality || 'fast';
+
+    const styleRadio = form.querySelector(`input[name="style"][value="${brief.style}"]`);
+    if (styleRadio) styleRadio.checked = true;
+    const formatRadio = form.querySelector(`input[name="format"][value="${brief.format}"]`);
+    if (formatRadio) formatRadio.checked = true;
+
+    for (const counter of document.querySelectorAll('[data-count-for]')) {
+      const input = document.getElementById(counter.dataset.countFor);
+      counter.textContent = `${input.value.length}/${input.getAttribute('maxlength')}`;
+    }
+
+    for (const chip of briefList.querySelectorAll('.brief-chip')) {
+      chip.classList.toggle('is-active', chip.dataset.briefId === brief.id);
+    }
+
+    updateExtrasMeta();
+    updateGuide();
+    setStatus(`Brief « ${brief.title} » chargé. Ajustez les textes puis créez l’affiche.`, '');
+  }
+
+  function setStatus(msg, kind = '') {
+    statusBox.textContent = msg;
+    statusBox.className = kind ? 'status ' + kind : 'status';
+  }
+
+  function orientationFor(w, h) {
+    if (w > h * 1.2) return 'landscape';
+    if (h > w * 1.2) return 'portrait';
+    return 'square';
+  }
+
+  function ratioDims(w, h) {
+    const maxW = 24;
+    const maxH = 22;
+    const scale = Math.min(maxW / w, maxH / h);
+    return [Math.max(8, Math.round(w * scale)), Math.max(8, Math.round(h * scale))];
+  }
+
+  function getSelectedValue(name) {
+    const checked = form.querySelector(`input[name="${name}"]:checked`);
+    return checked ? checked.value : '';
+  }
+
+  function updateExtrasMeta() {
+    let count = 0;
+    if (document.getElementById('details').value.trim()) count++;
+    if (document.getElementById('logo').files.length) count++;
+    if (document.getElementById('photo').files.length) count++;
+    extrasMeta.textContent = count === 0 ? 'En option' : count === 1 ? '1 ajout' : `${count} ajouts`;
+  }
+
+  function updateGuide() {
+    const styleKey = getSelectedValue('style') || 'promo';
+    const formatKey = getSelectedValue('format') || 'carre';
+    const fmt = formatsCatalog[formatKey];
+    const changedLayout = (formatKey !== lastFormatKey) || (styleKey !== lastStyleKey);
+    lastFormatKey = formatKey;
+    lastStyleKey = styleKey;
+
+    guide.dataset.style = styleKey;
+    const hasPhoto = document.getElementById('photo').files.length > 0;
+    guide.dataset.photoMode = hasPhoto ? (getSelectedValue('photo_mode') || 'fond') : '';
+    if (fmt) {
+      const ori = orientationFor(fmt.width, fmt.height);
+      guide.dataset.orientation = ori;
+      guide.style.aspectRatio = `${fmt.width} / ${fmt.height}`;
+      const resLabel = `${fmt.width} × ${fmt.height}\u00a0px`;
+      stageMeta.textContent = resLabel;
+      techRes.textContent = resLabel;
+      techRatio.textContent = formatRatio(fmt.width, fmt.height);
+    }
+
+    applyZoom();
+    if (changedLayout && placeholder && !placeholder.hidden) triggerGuideAnimation();
+
+    const biz = document.getElementById('business_name').value.trim();
+    const head = document.getElementById('headline').value.trim();
+    const sub = document.getElementById('subline').value.trim();
+    const offer = document.getElementById('offer').value.trim();
+    const contact = document.getElementById('contact').value.trim();
+
+    guideBusiness.textContent = biz || 'Votre enseigne';
+    guideHeadline.textContent = head || 'Votre accroche ici';
+
+    guideSubline.textContent = sub;
+    guideSubline.hidden = !sub;
+
+    guideOffer.textContent = offer;
+    guideOffer.hidden = !offer;
+
+    guideContact.textContent = contact;
+    guideContact.hidden = !contact;
+  }
+
+  function fillSectors(sectors, selected) {
+    const select = document.getElementById('sector');
+    select.innerHTML = '';
+    for (const [value, label] of Object.entries(sectors)) {
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = label;
+      if (value === selected) opt.selected = true;
+      select.appendChild(opt);
+    }
+  }
+
+  function fillStyles(styles, selected) {
+    const container = document.getElementById('style');
+    container.innerHTML = '';
+    for (const [value, label] of Object.entries(styles)) {
+      const meta = STYLE_META[value] || { short: label, accent: '#56534d', dark: '#171614' };
+      const wrap = document.createElement('label');
+      wrap.className = 'choice';
+      wrap.title = label;
+
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'style';
+      input.value = value;
+      if (value === selected) input.checked = true;
+      input.addEventListener('change', updateGuide);
+
+      const card = document.createElement('span');
+      card.className = 'choice-card';
+
+      const swatches = document.createElement('span');
+      swatches.className = 'style-swatches';
+      swatches.setAttribute('aria-hidden', 'true');
+      swatches.innerHTML =
+        `<span class="swatch" style="background:${meta.dark}"></span>` +
+        `<span class="swatch" style="background:${meta.accent}"></span>`;
+
+      const title = document.createElement('span');
+      title.className = 'choice-name';
+      title.textContent = label;
+
+      card.append(swatches, title);
+      wrap.append(input, card);
+      container.appendChild(wrap);
+    }
+  }
+
+  function fillFormats(formats, selected) {
+    formatsCatalog = formats;
+    const container = document.getElementById('format');
+    container.innerHTML = '';
+    for (const [value, info] of Object.entries(formats)) {
+      const wrap = document.createElement('label');
+      wrap.className = 'choice';
+      wrap.title = `${info.label} (${info.width} × ${info.height} px)`;
+
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'format';
+      input.value = value;
+      if (value === selected) input.checked = true;
+      input.addEventListener('change', updateGuide);
+
+      const card = document.createElement('span');
+      card.className = 'choice-card format-card';
+
+      const boxWrap = document.createElement('span');
+      boxWrap.className = 'ratio-box-wrap';
+      boxWrap.setAttribute('aria-hidden', 'true');
+      const [rw, rh] = ratioDims(info.width, info.height);
+      const box = document.createElement('span');
+      box.className = 'ratio-box';
+      box.style.width = `${rw}px`;
+      box.style.height = `${rh}px`;
+      boxWrap.appendChild(box);
+
+      const name = document.createElement('span');
+      name.className = 'choice-name';
+      name.textContent = FORMAT_SHORT[value] || info.label;
+
+      const sub = document.createElement('span');
+      sub.className = 'choice-sub';
+      sub.textContent = `${info.width}×${info.height}`;
+
+      card.append(boxWrap, name, sub);
+      wrap.append(input, card);
+      container.appendChild(wrap);
+    }
+  }
+
+  async function loadHealth() {
+    try {
+      const res = await fetch(apiBase + '/health');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const hasModel = Boolean(data.cloud_model_configured || data.local_model_available);
+
+      if (hasModel) {
+        healthPill.dataset.state = 'ok';
+        healthText.textContent = 'Studio prêt';
+        healthPill.title = data.fallback_enabled
+          ? 'Un fond de dépannage reste disponible si le décor généré ne répond pas.'
+          : 'Le service de décors est configuré (le solde de crédits n’est pas vérifié). « Photo en fond » fonctionne sans service.';
+        healthNotice.hidden = true;
+      } else if (data.fallback_enabled) {
+        healthPill.dataset.state = 'warn';
+        healthText.textContent = 'Mode brouillon';
+        healthPill.title = 'Les affiches utilisent un fond de dépannage pour tester la mise en page.';
+        healthNotice.className = 'status-banner warn';
+        healthNotice.textContent = 'Le service de décors est inactif : sans photo en fond, vos affiches sortent sur un fond de dépannage pour valider la mise en page.';
+        healthNotice.hidden = false;
+      } else {
+        healthPill.dataset.state = 'warn';
+        healthText.textContent = 'Photo uniquement';
+        healthPill.title = 'Aucun décor généré n’est disponible : utilisez votre propre photo en fond d’affiche.';
+        healthNotice.className = 'status-banner warn';
+        healthNotice.textContent = 'Aucun décor généré n’est actif pour le moment. Importez une photo et choisissez « Photo en fond », ou renseignez le service dans .env puis rechargez la page.';
+        healthNotice.hidden = false;
+      }
+    } catch (_) {
+      healthPill.dataset.state = 'error';
+      healthText.textContent = 'Hors ligne';
+      healthPill.title = 'Le studio ne répond pas sur cette adresse.';
+      healthNotice.hidden = true;
+    }
+  }
+
+  async function loadOptions() {
+    try {
+      const res = await fetch(apiBase + '/options');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      fillSectors(data.sectors, 'generique');
+      fillStyles(data.styles, 'promo');
+      fillFormats(data.formats, 'carre');
+      updateGuide();
+    } catch (_) {
+      setStatus('Connexion au studio impossible. Vérifiez que le service MirageAI est démarré, puis rechargez la page.', 'error');
+    }
+  }
+
+  // Réduit les photos lourdes (téléphone) avant l'envoi : plus rapide en 4G, et sous la limite serveur.
+  // Le PNG/WebP garde sa transparence ; on ne grossit jamais un fichier ; en cas d'échec on envoie l'original.
+  async function shrinkImage(file) {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+      if (scale === 1 && file.size <= SHRINK_ABOVE_BYTES) { bmp.close?.(); return file; }
+      const w = Math.max(1, Math.round(bmp.width * scale));
+      const h = Math.max(1, Math.round(bmp.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      bmp.close?.();
+      const keepAlpha = file.type === 'image/png' || file.type === 'image/webp';
+      const type = keepAlpha ? 'image/png' : 'image/jpeg';
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.88));
+      if (!blob || blob.size >= file.size) return file;
+      const base = file.name.replace(/\.[^.]+$/, '');
+      return new File([blob], base + (keepAlpha ? '.png' : '.jpg'), { type, lastModified: Date.now() });
+    } catch (_) {
+      return file;
+    }
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return `${bytes} o`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
+    return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} Mo`;
+  }
+
+  function bindFileField(key) {
+    const input = document.getElementById(key);
+    const thumb = document.getElementById(`${key}-thumb`);
+    const nameEl = document.getElementById(`${key}-name`);
+    const sizeEl = document.getElementById(`${key}-size`);
+    const clearBtn = document.getElementById(`${key}-clear`);
+    const zone = form.querySelector(`[data-drop="${key}"]`);
+    const guideImg = key === 'logo' ? guideLogo : guidePhoto;
+
+    function reset() {
+      input.value = '';
+      if (uploadUrls[key]) {
+        URL.revokeObjectURL(uploadUrls[key]);
+        uploadUrls[key] = null;
+      }
+      thumb.hidden = true;
+      thumb.removeAttribute('src');
+      guideImg.hidden = true;
+      guideImg.removeAttribute('src');
+      nameEl.textContent = 'Glissez une image ou importez-la';
+      sizeEl.hidden = true;
+      clearBtn.hidden = true;
+      if (key === 'photo') photoModeGroup.hidden = true;
+      updateExtrasMeta();
+      updateGuide();
+    }
+
+    async function applyFile(file) {
+      if (!file) { reset(); return; }
+      const itemLabel = key === 'logo' ? 'Votre logo' : 'Votre photo';
+      if (file.type && !ALLOWED_IMAGE_TYPES.has(file.type)) {
+        setStatus(`${itemLabel} doit être au format PNG, JPG ou WebP.`, 'error');
+        reset();
+        return;
+      }
+      if (file.size > MAX_RAW_BYTES) {
+        setStatus(`${itemLabel} dépasse 40\u00a0Mo. Choisissez une image plus légère.`, 'error');
+        reset();
+        return;
+      }
+      const prepared = await shrinkImage(file);
+      if (prepared.size > MAX_UPLOAD_BYTES) {
+        setStatus(`${itemLabel} reste trop lourde (12\u00a0Mo maximum). Choisissez une autre image.`, 'error');
+        reset();
+        return;
+      }
+      if (prepared !== file) {
+        const dt = new DataTransfer();
+        dt.items.add(prepared);
+        input.files = dt.files;
+      }
+      if (uploadUrls[key]) URL.revokeObjectURL(uploadUrls[key]);
+      const url = URL.createObjectURL(prepared);
+      uploadUrls[key] = url;
+      thumb.src = url;
+      thumb.hidden = false;
+      guideImg.src = url;
+      guideImg.hidden = false;
+      nameEl.textContent = file.name;
+      sizeEl.textContent = prepared !== file
+        ? `${formatBytes(prepared.size)} · réduite depuis ${formatBytes(file.size)}`
+        : formatBytes(file.size);
+      sizeEl.hidden = false;
+      clearBtn.hidden = false;
+      if (key === 'photo') photoModeGroup.hidden = false;
+      updateExtrasMeta();
+      updateGuide();
+    }
+
+    input.addEventListener('change', () => applyFile(input.files[0] || null));
+    clearBtn.addEventListener('click', reset);
+
+    for (const evt of ['dragenter', 'dragover']) {
+      zone.addEventListener(evt, (e) => { e.preventDefault(); zone.classList.add('is-dragover'); });
+    }
+    for (const evt of ['dragleave', 'drop']) {
+      zone.addEventListener(evt, (e) => { e.preventDefault(); zone.classList.remove('is-dragover'); });
+    }
+    zone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      applyFile(file);
+    });
+  }
+
+  function clearFieldError(id) {
+    const input = document.getElementById(id);
+    const err = document.getElementById(`err-${id}`);
+    input.removeAttribute('aria-invalid');
+    if (err) { err.hidden = true; err.textContent = ''; }
+  }
+
+  function setFieldError(id, msg) {
+    const input = document.getElementById(id);
+    const err = document.getElementById(`err-${id}`);
+    input.setAttribute('aria-invalid', 'true');
+    if (err) { err.textContent = msg; err.hidden = false; }
+  }
+
+  function validateRequired() {
+    const rules = [
+      ['business_name', 'Indiquez le nom de votre enseigne.'],
+      ['headline', 'Écrivez l’accroche principale de l’affiche.'],
+    ];
+    let firstInvalid = null;
+    for (const [id, msg] of rules) {
+      const el = document.getElementById(id);
+      if (!el.value.trim()) {
+        setFieldError(id, msg);
+        if (!firstInvalid) firstInvalid = el;
+      } else {
+        clearFieldError(id);
+      }
+    }
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return false;
+    }
+    return true;
+  }
+
+  // Compteurs de caractères et aperçu temps réel
+  for (const counter of document.querySelectorAll('[data-count-for]')) {
+    const id = counter.dataset.countFor;
+    const input = document.getElementById(id);
+    const max = input.getAttribute('maxlength');
+    const sync = () => { counter.textContent = `${input.value.length}/${max}`; };
+    input.addEventListener('input', sync);
+    sync();
+  }
+
+  for (const id of ['business_name', 'headline', 'subline', 'offer', 'contact']) {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => {
+      updateGuide();
+      if (id === 'business_name' || id === 'headline') clearFieldError(id);
+    });
+  }
+  document.getElementById('details').addEventListener('input', updateExtrasMeta);
+
+  bindFileField('logo');
+  bindFileField('photo');
+  for (const radio of form.querySelectorAll('input[name="photo_mode"]')) radio.addEventListener('change', updateGuide);
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!validateRequired()) {
+      setStatus('Complétez les champs obligatoires signalés pour lancer la création.', 'error');
+      return;
+    }
+
+    submit.disabled = true;
+    submit.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Création en cours…</span>';
+    setStatus('Création du décor et mise en page de votre affiche…');
+
+    try {
+      const body = new FormData(form);
+      // Retire les fichiers vides pour ne pas envoyer de parties inutiles.
+      for (const f of ['logo', 'photo']) {
+        const file = body.get(f);
+        if (file && !file.name) body.delete(f);
+      }
+      if (!body.get('photo')) body.delete('photo_mode');
+      const res = await fetch(apiBase + '/poster', { method: 'POST', body });
+      if (!res.ok) {
+        let msg = 'La création n’a pas abouti. Réessayez dans un instant.';
+        try {
+          const err = await res.json();
+          if (typeof err.detail === 'string' && err.detail.trim()) msg = err.detail;
+        } catch (_) {}
+        if (res.status === 401) msg = 'Accès refusé. Vérifiez la clé d’accès configurée.';
+        throw new Error(msg);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      if (result.src.startsWith('blob:')) URL.revokeObjectURL(result.src);
+      result.src = url;
+      result.hidden = false;
+      guide.hidden = true;
+      placeholder.hidden = true;
+      download.href = url;
+      download.hidden = false;
+      hasGenerated = true;
+      stageTitle.textContent = 'Affiche prête';
+
+      if (!prefersReducedMotion) {
+        result.classList.remove('is-revealing');
+        void result.offsetWidth;
+        result.classList.add('is-revealing');
+      }
+
+      const formatKey = getSelectedValue('format') || 'carre';
+      const fmt = formatsCatalog[formatKey];
+      const source = res.headers.get('X-Image-Source');
+      if (fmt) {
+        const resLabel = `${fmt.width} × ${fmt.height}\u00a0px`;
+        stageMeta.textContent = `${resLabel} · ${source === 'fallback' ? 'Fond de dépannage' : 'Visuel final'}`;
+        techRes.textContent = resLabel;
+        techRatio.textContent = formatRatio(fmt.width, fmt.height);
+      }
+      applyZoom();
+
+      if (source === 'fallback') {
+        setStatus('Affiche prête sur fond uni de dépannage : le décor photo était indisponible. Relancez plus tard pour le visuel final.', 'warn');
+      } else {
+        setStatus('Votre affiche est prête. Enregistrez-la en PNG pour la publier.', 'ok');
+      }
+
+      if (window.matchMedia('(max-width: 980px)').matches) {
+        document.querySelector('.stage-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch (error) {
+      const msg = error?.name === 'TypeError'
+        ? 'Connexion interrompue. Vérifiez que le service MirageAI répond, puis réessayez.'
+        : (error.message || 'La création n’a pas abouti. Réessayez dans un instant.');
+      setStatus(msg, 'error');
+    } finally {
+      submit.disabled = false;
+      const shortcutText = isMac ? '⌘↵' : 'Ctrl+↵';
+      const label = hasGenerated ? 'Recréer l’affiche' : 'Créer l’affiche';
+      submit.innerHTML = `<span id="submit-label">${label}</span><kbd class="kbd" data-shortcut="enter">${shortcutText}</kbd>`;
+    }
+  });
+
+  for (const btn of document.querySelectorAll('.zoom-btn')) {
+    btn.addEventListener('click', () => {
+      currentZoom = btn.dataset.zoom;
+      flashButton(btn);
+      applyZoom();
+    });
+  }
+
+  toggleGuides.addEventListener('click', () => {
+    const next = toggleGuides.getAttribute('aria-pressed') !== 'true';
+    toggleGuides.setAttribute('aria-pressed', next ? 'true' : 'false');
+    canvasFrame.classList.toggle('show-guides', next);
+    flashButton(toggleGuides);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    if (event.key === 'Enter' && !submit.disabled) {
+      event.preventDefault();
+      flashButton(submit);
+      form.requestSubmit();
+    } else if (event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      if (!download.hidden && download.getAttribute('href')) {
+        flashButton(download);
+        download.click();
+        setStatus('Enregistrement de affiche.png en cours…', 'ok');
+      } else {
+        setStatus('Créez d’abord une affiche pour pouvoir l’enregistrer.', '');
+      }
+    }
+  });
+
+  renderSampleBriefs();
+  Promise.all([loadHealth(), loadOptions()]);
+</script>
+</body>
+</html>
