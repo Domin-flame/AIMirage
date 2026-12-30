@@ -81,6 +81,7 @@
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
 
   body {
@@ -841,7 +842,7 @@
     align-items: center;
     justify-content: center;
     max-width: 100%;
-    line-height: 0;
+    line-height: 1.4;
   }
 
   .canvas-frame.is-zoomed {
@@ -930,15 +931,15 @@
   .safe-guides-tag {
     position: absolute;
     top: 0;
-    left: 50%;
-    transform: translate(-50%, -100%);
+    right: 0;
+    transform: translateY(-100%);
     padding: 2px 6px;
     font-size: 10px;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.25;
     letter-spacing: 0.02em;
     color: #ffffff;
-    background: rgba(23, 22, 20, 0.82);
+    background: rgba(23, 22, 20, 0.85);
     border-radius: 3px 3px 0 0;
     white-space: nowrap;
   }
@@ -1163,6 +1164,7 @@
     display: flex;
     flex-direction: column;
     padding: 0;
+    line-height: 1.35;
     background: #121422;
     color: #ffffff;
     box-shadow: 0 18px 36px -18px rgba(23, 22, 20, 0.32), 0 0 0 1px rgba(23, 22, 20, 0.16);
@@ -1283,6 +1285,7 @@
   .guide-business {
     font-size: 11px;
     font-weight: 700;
+    line-height: 1.25;
     letter-spacing: 0.03em;
     color: var(--guide-accent);
     text-transform: uppercase;
@@ -1323,11 +1326,12 @@
 
   .guide-headline {
     margin: 0;
-    font-size: clamp(16px, 2vw, 24px);
+    font-size: clamp(15px, 1.55vw, 22px);
     font-weight: 800;
-    line-height: 1.06;
+    line-height: 1.08;
     color: #ffffff;
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 
   .poster-guide[data-style="promo"] .guide-headline,
@@ -1503,7 +1507,15 @@
   /* ── Responsive ───────────────────────────────────────────────────────── */
   @media (max-width: 980px) {
     .workspace {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .editor,
+    .preview-col,
+    .stage-card,
+    .result-panel {
+      min-width: 0;
+      max-width: 100%;
     }
 
     .preview-col {
@@ -1596,7 +1608,7 @@
     }
   }
 
-  @media (hover: none) {
+  @media (pointer: coarse) and (max-width: 980px) {
     .kbd {
       display: none;
     }
@@ -2551,7 +2563,10 @@
 
     submit.disabled = true;
     submit.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Création en cours…</span>';
-    setStatus('Création du décor et mise en page de votre affiche…');
+    const hasPhotoForBg = document.getElementById('photo').files.length > 0 && getSelectedValue('photo_mode') === 'fond';
+    setStatus(hasPhotoForBg
+      ? 'Mise en page de votre affiche avec votre photo…'
+      : 'Création du décor et mise en page de votre affiche…');
 
     try {
       const body = new FormData(form);
@@ -2594,7 +2609,12 @@
       const source = res.headers.get('X-Image-Source');
       if (fmt) {
         const resLabel = `${fmt.width} × ${fmt.height}\u00a0px`;
-        stageMeta.textContent = `${resLabel} · ${source === 'fallback' ? 'Fond de dépannage' : 'Visuel final'}`;
+        const sourceLabel = source === 'fallback'
+          ? 'Fond de dépannage'
+          : source === 'photo'
+            ? 'Votre photo'
+            : 'Visuel final';
+        stageMeta.textContent = `${resLabel} · ${sourceLabel}`;
         techRes.textContent = resLabel;
         techRatio.textContent = formatRatio(fmt.width, fmt.height);
       }
